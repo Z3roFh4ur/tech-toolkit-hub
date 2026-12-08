@@ -1,0 +1,71 @@
+DIFICULDADE: nem todas as aplicacoes do catalogo tem pacote winget
+=====================================================================
+
+Contexto
+--------
+O Tech Toolkit Hub instala a maioria das ferramentas atraves do winget
+(gestor de pacotes oficial do Windows) - basta um comando e o winget trata
+de tudo: download, verificacao de assinatura, instalacao e desinstalacao.
+
+No entanto, ao construir o catalogo (126 ferramentas ao todo), percebi que
+nem toda a gente publica o software no winget. Para essas ferramentas, o
+winget simplesmente nao encontra o pacote e a instalacao falhava logo no
+primeiro passo. Foi preciso tratar cada caso individualmente.
+
+Solucao aplicada (para os casos que dava para resolver)
+---------------------------------------------------------
+Escrevi scripts PowerShell "a mao" que fazem manualmente o que o winget
+faria: descarregar o instalador da fonte oficial, confirmar o checksum
+(SHA-256/SHA-512) antes de instalar nada (para garantir que o ficheiro nao
+foi alterado a meio do caminho), instalar/extrair, e configurar o que for
+preciso (variaveis de ambiente, PATH). Como estas ferramentas nao ficam
+registadas por um gestor de pacotes, tambem tive de escrever a logica de
+desinstalacao propria para cada uma - sem isso, ficavam sem opcao de
+remover automaticamente.
+
+Exemplos resolvidos assim:
+  - Apache Maven: nao existe no winget. Script descarrega o zip oficial do
+    arquivo da Apache, confirma o SHA-512 publicado pela propria Apache,
+    extrai para Program Files e configura MAVEN_HOME + PATH.
+  - Prometheus: nao existe no winget. Script consulta a API do GitHub para
+    obter sempre a versao mais recente, descarrega o zip windows-amd64,
+    confirma o SHA-256 contra o ficheiro de checksums do proprio release,
+    extrai e acrescenta ao PATH.
+  - RustDesk: mesido padrao (ja resolvido antes) - versao mais recente via
+    GitHub, verificacao de checksum, instalador MSI silencioso.
+
+Casos que NAO deu para automatizar (ficam so a abrir o browser)
+-------------------------------------------------------------------
+Nem tudo tem solucao por scripting. Dois casos ficaram deliberadamente como
+"abre a pagina oficial para o utilizador descarregar", em vez de fingir uma
+instalacao automatica que na pratica ia falhar ou ser insegura:
+
+  - VMware Workstation Pro: desde que a Broadcom comprou a VMware, deixou
+    de haver download anonimo. E obrigatorio ter sessao iniciada numa conta
+    Broadcom para descarregar, mesmo sendo gratuito para uso pessoal. Nao
+    ha forma de contornar isto por script sem credenciais do utilizador, por
+    isso fica como download manual.
+
+  - Microsoft PC Manager: a Microsoft nao disponibiliza um link direto
+    oficial de download (so a pagina de marketing). A versao "normal" nem
+    aparece no catalogo da Microsoft Store consultado pelo winget nesta
+    regiao - so aparece uma variante diferente ("PC Manager S Mode"), que
+    nao e a aplicacao certa. Existem instaladores em sites como Neowin/
+    Uptodown, mas decidi nao usar espelhos nao-oficiais no catalogo por
+    serem um risco de seguranca (nao ha garantia de que o instalador nao
+    foi alterado).
+
+Resultado final
+----------------
+De 126 ferramentas do catalogo, 121 instalam via winget (a maioria), 3 tem
+scripts proprios com download+checksum (Maven, Prometheus, RustDesk) e 2
+ficam como download manual assistido por falta de alternativa segura
+(VMware Workstation Pro, Microsoft PC Manager) - alem do "Ativar Hyper-V",
+que e um caso especial (ativa uma funcionalidade do Windows, nao instala
+software, por isso nao tem "desinstalacao").
+
+Conclusao: isto mostra que a assumpcao inicial de "basta chamar
+o winget para tudo" nao se aguentou - cerca de 4% do catalogo precisou de
+solucao manual (script proprio ou pagina de download), e 2 ferramentas sao
+casos genuinamente sem solucao automatizavel por decisao dos proprios
+fornecedores (exigencia de login).

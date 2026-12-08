@@ -1,0 +1,23 @@
+__pycache__/
+*.pyc
+
+# Ambientes virtuais / dependencias locais
+.venv/
+venv/
+.packages/
+
+# Artefactos de build do PyInstaller (regenerados a partir do TechToolkitHub.spec)
+build/
+dist/
+*.exe
+
+# Estado local do utilizador
+data/state/*.json
+!data/state/favorites.json
+
+# IDE / ferramentas locais
+.vscode/
+.idea/
+.claude/
+.kilo/
+.qodo/
